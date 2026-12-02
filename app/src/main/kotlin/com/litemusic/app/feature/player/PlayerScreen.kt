@@ -1,11 +1,17 @@
 package com.litemusic.app.feature.player
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.runtime.snapshotFlow
 import android.os.SystemClock
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.layout.Arrangement
@@ -14,6 +20,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -33,6 +40,7 @@ import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Comment
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.GraphicEq
@@ -107,6 +115,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import com.litemusic.shared.player.PlayMode
 import com.litemusic.shared.player.PlayPhase
+import com.litemusic.shared.player.QueueItem
 import com.litemusic.shared.model.Artist
 import com.litemusic.shared.model.Song
 import org.koin.androidx.compose.koinViewModel
@@ -156,11 +165,15 @@ fun PlayerScreen(
         together.refresh()
     }
 
+    // 作词/作曲等制作信息不应混进逐行滚动：它们没有独立时间轴，会和当前歌词叠在一起。
+    val displayLyricLines = remember(lyricState.lines) {
+        lyricState.lines.filterNot { isLyricCreditLine(it.text) }
+    }
     // 歌词文档：只随歌词变化重建（原先每帧 map 重建，是切歌/滚动凝滞的主因）
-    val lyricDoc = remember(lyricState.lines) {
+    val lyricDoc = remember(displayLyricLines) {
         LyricDoc(
-            lines = lyricState.lines.map { LyricLine(it.timeMs, it.text) },
-            wordLines = lyricState.lines.mapIndexedNotNull { i, l ->
+            lines = displayLyricLines.map { LyricLine(it.timeMs, it.text) },
+            wordLines = displayLyricLines.mapIndexedNotNull { i, l ->
                 if (l.words.isEmpty()) null else i to l.words
             }.toMap(),
         )
@@ -239,6 +252,7 @@ fun PlayerScreen(
         val middle = if (artTheme) Color(0xB80A1B2A) else Color(0xB8081225)
         Brush.verticalGradient(listOf(Color(0xD9081225), middle, Color(0xCC081225), Color(0xF2081225)))
     }
+    val isLandscape = LocalConfiguration.current.screenWidthDp > LocalConfiguration.current.screenHeightDp
 
     Box(Modifier.fillMaxSize()) {
         // 背景：模糊封面（API 31+ 走 RenderEffect 硬件加速）
@@ -266,7 +280,43 @@ fun PlayerScreen(
             ),
         )
 
-        Column(Modifier.fillMaxSize().statusBarsPadding()) {
+        if (isLandscape) {
+            // ---- 横屏：左边封面+控制，右边整块歌词（参考官方平板横屏效果） ----
+            LandscapePlayerContent(
+                navController = navController,
+                current = current,
+                state = state,
+                playing = playing,
+                playbackPending = playbackPending,
+                duration = duration,
+                position = position,
+                progress = progress,
+                accent = accent,
+                likedIds = likedIds,
+                sleepTimer = sleepTimer,
+                togetherRoom = togetherRoom,
+                onOpenQueue = { showQueue = true },
+                onOpenSongActions = { showSongActions = true },
+                onToggleLike = viewModel::toggleLike,
+                onOpenSleepTimer = { showSleepTimer = true },
+                onOpenQuality = { showQuality = true },
+                onOpenComments = { CommentSheetController.open(current.id, current.commentThreadId) },
+                onOpenTogether = { navController.navigate(Routes.TOGETHER) },
+                onToggleMode = viewModel::cycleMode,
+                onPrevious = viewModel::previous,
+                onNext = viewModel::next,
+                onToggle = viewModel::toggle,
+            )
+        } else {
+        // 竖屏：内容限制在 560dp 并居中，避免唱片与进度条被拉满整块屏幕。
+        Column(
+            Modifier
+                .align(Alignment.Center)
+                .fillMaxHeight()
+                .widthIn(max = 560.dp)
+                .statusBarsPadding()
+                .navigationBarsPadding(),
+        ) {
             // ---- 顶部栏 47dp ----
             Row(
                 Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 4.dp),
@@ -352,7 +402,7 @@ fun PlayerScreen(
                         lyricEngine = lyricEngine,
                         doc = lyricDoc,
                         lyricsSourceKey = current.id,
-                        lines = lyricState.lines,
+                        lines = displayLyricLines,
                         emptyMessage = lyricState.message,
                         showLocalImport = current.isLocal,
                         showTranslation = true,
@@ -362,7 +412,7 @@ fun PlayerScreen(
                         accent = accent,
                         sections = lyricSections,
                         onSeekToLine = { index ->
-                            lyricState.lines.getOrNull(index)?.let {
+                            displayLyricLines.getOrNull(index)?.let {
                                 viewModel.seekTo(it.timeMs)
                                 haptic(NmHaptic.CONFIRM)
                             }
@@ -545,6 +595,252 @@ fun PlayerScreen(
                     }
                 }
             }
+        }
+        }
+    }
+}
+
+/**
+ * 横屏播放页：整页模糊封面背景上，左侧封面+歌名+进度+控制，
+ * 右侧整块逐行歌词（当前行白色高亮，其余变暗），参考官方平板横屏效果。
+ */
+@Composable
+private fun LandscapePlayerContent(
+    navController: NavController,
+    current: QueueItem,
+    state: com.litemusic.shared.player.PlayerUiState,
+    playing: Boolean,
+    playbackPending: Boolean,
+    duration: Long,
+    position: Long,
+    progress: Float,
+    accent: Color,
+    likedIds: Set<Long>,
+    sleepTimer: com.litemusic.player.SleepTimerState,
+    togetherRoom: com.litemusic.app.data.TogetherRepository.RoomState,
+    onOpenQueue: () -> Unit,
+    onOpenSongActions: () -> Unit,
+    onToggleLike: (Long) -> Unit,
+    onOpenSleepTimer: () -> Unit,
+    onOpenQuality: () -> Unit,
+    onOpenComments: () -> Unit,
+    onOpenTogether: () -> Unit,
+    onToggleMode: () -> Unit,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit,
+    onToggle: () -> Unit,
+) {
+    val viewModel: PlayerViewModel = koinViewModel()
+    val lyricState by viewModel.lyric.collectAsStateWithLifecycle()
+    val lyricEngine: LyricEngine = koinInject()
+    val haptic = rememberHaptic()
+
+    val displayLines = remember(lyricState.lines) {
+        lyricState.lines.filterNot { isLyricCreditLine(it.text) }
+    }
+    val doc = remember(displayLines) {
+        LyricDoc(
+            lines = displayLines.map { LyricLine(it.timeMs, it.text) },
+            wordLines = displayLines.mapIndexedNotNull { i, l ->
+                if (l.words.isEmpty()) null else i to l.words
+            }.toMap(),
+        )
+    }
+    val stateRef = rememberUpdatedState(state)
+    val currentLine by remember(doc) {
+        derivedStateOf { lyricEngine.currentLine(doc, stateRef.value.positionMs) }
+    }
+
+    Row(
+        Modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .padding(horizontal = 28.dp),
+        horizontalArrangement = Arrangement.spacedBy(36.dp),
+    ) {
+        // ---- 左列：封面 + 歌名 + 进度 + 控制 ----
+        Column(
+            Modifier.weight(0.42f).fillMaxHeight(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                IconButton(onClick = { navController.popBackStack() }) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, "返回", tint = Color.White)
+                }
+                Spacer(Modifier.weight(1f))
+                IconButton(onClick = onOpenQueue) {
+                    Icon(Icons.AutoMirrored.Filled.QueueMusic, "播放队列", tint = Color.White)
+                }
+                IconButton(onClick = onOpenSongActions) {
+                    Icon(Icons.Default.MoreVert, "歌曲操作", tint = Color.White)
+                }
+            }
+            AsyncImage(
+                model = current.coverUrl,
+                contentDescription = current.title,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxWidth(0.62f)
+                    .aspectRatio(1f)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(Color.White.copy(alpha = 0.08f)),
+            )
+            Text(
+                current.title,
+                color = Color.White,
+                style = MaterialTheme.typography.titleLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(top = 18.dp),
+            )
+            Text(
+                current.artist,
+                color = Color(0xB3FFFFFF),
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                textAlign = TextAlign.Center,
+            )
+            state.error?.takeIf { state.phase == PlayPhase.ERROR }?.let { message ->
+                Text(
+                    message,
+                    color = Color.White,
+                    style = MaterialTheme.typography.labelMedium,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color(0xB82B1720))
+                        .padding(horizontal = 12.dp, vertical = 7.dp),
+                )
+            }
+            Spacer(Modifier.height(16.dp))
+            Box(Modifier.fillMaxWidth(0.9f)) {
+                HighPointProgressSlider(
+                    value = progress,
+                    onValueChange = { },
+                    onValueChangeFinished = { },
+                    sections = remember(doc) { lyricEngine.detectSections(doc.lines) },
+                    durationMs = duration,
+                    accent = accent,
+                )
+            }
+            Row(Modifier.fillMaxWidth(0.9f)) {
+                Text(formatTime(position), color = Color(0x99FFFFFF), style = MaterialTheme.typography.labelMedium)
+                Spacer(Modifier.weight(1f))
+                Text(formatTime(duration), color = Color(0x99FFFFFF), style = MaterialTheme.typography.labelMedium)
+            }
+            Spacer(Modifier.height(6.dp))
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                IconButton(onClick = onToggleMode) {
+                    Icon(modeIcon(state.playMode), contentDescription = state.playMode.name, tint = Color(0xCCFFFFFF), modifier = Modifier.size(24.dp))
+                }
+                Spacer(Modifier.width(6.dp))
+                IconButton(onClick = onPrevious) {
+                    Icon(Icons.Default.SkipPrevious, "上一首", tint = Color.White, modifier = Modifier.size(34.dp))
+                }
+                Box(
+                    Modifier
+                        .padding(horizontal = 10.dp)
+                        .size(64.dp)
+                        .clip(CircleShape)
+                        .nmlPressable(onClick = onToggle),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CircularProgressIndicator(
+                        progress = { progress },
+                        modifier = Modifier.size(64.dp),
+                        color = Color.White,
+                        trackColor = Color.White.copy(alpha = 0.24f),
+                        strokeWidth = 3.dp,
+                    )
+                    Box(
+                        Modifier
+                            .size(52.dp)
+                            .clip(CircleShape)
+                            .background(Color.White),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            if (playing || playbackPending) Icons.Default.Pause else Icons.Default.PlayArrow,
+                            contentDescription = if (playing) "暂停" else "播放",
+                            tint = accent,
+                            modifier = Modifier.size(30.dp),
+                        )
+                    }
+                }
+                IconButton(onClick = onNext) {
+                    Icon(Icons.Default.SkipNext, "下一首", tint = Color.White, modifier = Modifier.size(34.dp))
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(26.dp), verticalAlignment = Alignment.CenterVertically) {
+                val liked = current.id in likedIds
+                ActionCell(label = "喜欢", tint = if (liked) accent else Color(0xCCFFFFFF), onClick = { onToggleLike(current.id) }) {
+                    Icon(
+                        if (liked) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                        "喜欢",
+                        tint = if (liked) accent else Color(0xCCFFFFFF),
+                        modifier = Modifier.size(21.dp),
+                    )
+                }
+                ActionCell(label = "定时", tint = Color(0xCCFFFFFF), onClick = onOpenSleepTimer) {
+                    Text(if (sleepTimer.mode == com.litemusic.player.SleepTimerMode.OFF) "定时" else "已设", color = Color(0xE6FFFFFF), style = MaterialTheme.typography.labelMedium)
+                }
+                ActionCell(label = "音质", tint = Color(0xCCFFFFFF), onClick = onOpenQuality) {
+                    Text(current.quality.code, color = Color(0xE6FFFFFF), style = MaterialTheme.typography.labelLarge)
+                }
+                if (BuildConfig.FEATURE_COMMENT) {
+                    ActionCell(label = "评论", tint = Color(0xCCFFFFFF), onClick = onOpenComments) {
+                        Icon(Icons.Default.Comment, "评论", tint = Color(0xCCFFFFFF), modifier = Modifier.size(21.dp))
+                    }
+                }
+                if (BuildConfig.FEATURE_TOGETHER) {
+                    ActionCell(label = "一起听", tint = Color(0xCCFFFFFF), onClick = onOpenTogether) {
+                        TogetherIcon(modifier = Modifier.size(21.dp), tint = Color(0xCCFFFFFF))
+                    }
+                }
+            }
+        }
+
+        // ---- 右列：整块逐行歌词 ----
+        Box(Modifier.weight(0.58f).fillMaxHeight(), contentAlignment = Alignment.CenterStart) {
+            LyricsPanel(
+                lyricEngine = lyricEngine,
+                doc = doc,
+                lyricsSourceKey = current.id,
+                lines = displayLines,
+                emptyMessage = lyricState.message,
+                showLocalImport = current.isLocal,
+                showTranslation = true,
+                position = position,
+                currentLine = currentLine,
+                playing = playing,
+                accent = accent,
+                sections = remember(doc) { lyricEngine.detectSections(doc.lines) },
+                onSeekToLine = { index ->
+                    displayLines.getOrNull(index)?.let {
+                        viewModel.seekTo(it.timeMs)
+                        haptic(NmHaptic.CONFIRM)
+                    }
+                },
+                onTogglePlayback = onToggle,
+                onImportLocalLyric = { },
+                onTap = { },
+                modifier = Modifier.fillMaxSize(),
+            )
         }
     }
 }
@@ -730,13 +1026,16 @@ private fun ActionCell(
 
 @Composable
 private fun QualitySheetContent(currentCode: String, onPick: (com.litemusic.shared.util.Quality) -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(
+        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         Text(
-            "音质选择",
+            "当前歌曲音质",
             style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp),
         )
-        com.litemusic.shared.util.Quality.entries.forEach { q ->
+        com.litemusic.shared.util.Quality.entries.reversed().forEach { q ->
             val picked = q.code == currentCode
             Row(
                 Modifier
@@ -744,31 +1043,47 @@ private fun QualitySheetContent(currentCode: String, onPick: (com.litemusic.shar
                     .clip(RoundedCornerShape(18.dp))
                     .background(if (picked) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface)
                     .nmlPressable(onClick = { onPick(q) })
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            q.label,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = if (picked) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+                        )
+                        if (q.vipOnly) {
+                            Text(
+                                "SVIP",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onPrimary,
+                                modifier = Modifier
+                                    .padding(start = 6.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(MaterialTheme.colorScheme.primary)
+                                    .padding(horizontal = 5.dp, vertical = 1.dp),
+                            )
+                        }
+                    }
                     Text(
-                        q.label + "（" + q.code + "）",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = if (picked) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
-                    )
-                    Text(
-                        when (q) {
-                            com.litemusic.shared.util.Quality.STANDARD -> "128 kbps · 省流量"
-                            com.litemusic.shared.util.Quality.HIGH -> "192 kbps · 均衡"
-                            com.litemusic.shared.util.Quality.EXHIGH -> "320 kbps · 推荐，流量较大"
-                            com.litemusic.shared.util.Quality.LOSSLESS -> "FLAC 无损 · 需 VIP，流量最大"
-                        },
+                        q.description,
                         style = MaterialTheme.typography.bodySmall,
                         color = if (picked) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                RadioButton(selected = picked, onClick = null)
+                if (picked) {
+                    Icon(
+                        Icons.Default.Check,
+                        contentDescription = "已选",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
             }
         }
         Text(
-            "切换音质会重新解析播放地址，进度保持不变",
+            "切换音质会重新解析播放地址，进度保持不变；未开通会员的档位会自动降级",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
@@ -912,8 +1227,8 @@ private fun LyricsPanel(
                 Row(
                     Modifier
                         .fillMaxWidth(0.94f)
-                        .heightIn(min = 88.dp)
-                        .animateContentSize()
+                        .widthIn(max = 640.dp)
+                        .heightIn(min = 64.dp)
                         .clip(RoundedCornerShape(18.dp))
                         .background(if (selected) Color.White.copy(alpha = 0.08f) else Color.Transparent)
                         .padding(horizontal = 4.dp, vertical = 5.dp),
@@ -1060,4 +1375,16 @@ internal fun formatTime(ms: Long): String {
     val m = totalSec / 60
     val s = totalSec % 60
     return m.toString().padStart(2, '0') + ":" + s.toString().padStart(2, '0')
+}
+
+
+/** 作词/作曲/编曲等制作信息行：没有独立时间轴，不参与滚动跟随。 */
+private val lyricCreditPattern = Regex(
+    "^(作词|作曲|编曲|制作人|监制|录音|混音|母带|和声|出品|发行|词|曲|OP|SP|Lyrics?|Composer|Arranger|Producer)\\s*[:：]",
+    RegexOption.IGNORE_CASE,
+)
+
+internal fun isLyricCreditLine(text: String): Boolean {
+    val trimmed = text.trim()
+    return trimmed.length < 120 && lyricCreditPattern.containsMatchIn(trimmed)
 }

@@ -130,6 +130,13 @@ fun intelligenceSongs(response: IntelligencePlayResponse): AppResult<List<Song>>
     else -> response.data.mapNotNull { it.songInfo?.takeIf { song -> song.id > 0L } }.asSuccess()
 }
 
+internal fun songUrlPayload(ids: List<Long>, br: Int, level: String?): Map<String, Any> = buildMap {
+    put("ids", ids.joinToString(",", prefix = "[", postfix = "]"))
+    put("br", br)
+    // 官方客户端总是带 level，高阶音质依赖它匹配。
+    level?.takeIf { it.isNotBlank() }?.let { put("level", it) }
+}
+
 internal fun intelligencePlayPayload(id: Long, pid: Long, sid: Long, count: Int): Map<String, Any> = mapOf(
     "songId" to id,
     "type" to "fromPlayOne",
@@ -255,6 +262,18 @@ class NMApi(private val api: ApiClient) {
     suspend fun getUserPlaylists(uid: Long, offset: Int = 0, limit: Int = 30) =
         run({ api.weapiPost("/weapi/user/playlist", mapOf("uid" to uid, "offset" to offset, "limit" to limit)) }) { api.decode<UserPlaylistResponse>(it) }
 
+    /**
+     * App 通道的用户歌单列表。部分账号在 weapi 上会收到 301（需要登录），
+     * eapi 携带完整登录 header，是心动模式的备用来源。
+     */
+    suspend fun getUserPlaylistsApp(uid: Long, offset: Int = 0, limit: Int = 100) =
+        run({
+            api.eapiPost(
+                "/api/user/playlist",
+                mapOf("uid" to uid, "offset" to offset, "limit" to limit, "includeVideo" to true),
+            )
+        }) { api.decode<UserPlaylistResponse>(it) }
+
     suspend fun getPlaylistDetail(id: Long, n: Int = 100000) =
         run({ api.weapiPost("/weapi/v6/playlist/detail", playlistDetailPayload(id, n)) }) { api.decode<PlaylistDetailResponse>(it) }
 
@@ -317,12 +336,21 @@ class NMApi(private val api: ApiClient) {
         }) { api.decode<SongDetailResponse>(it) }
 
     suspend fun getSongUrl(ids: List<Long>, br: Int = 320000) =
-        run({
-            api.eapiPost(
-                "/api/song/enhance/player/url",
-                mapOf("ids" to ids.joinToString(",", prefix = "[", postfix = "]"), "br" to br)
-            )
-        }) { api.decode<SongUrlResponse>(it) }
+        run({ api.eapiPost("/api/song/enhance/player/url", songUrlPayload(ids, br, null)) }) {
+            api.decode<SongUrlResponse>(it)
+        }
+
+    /**
+     * 高阶音质（Hi-Res / 沉浸环绕 / 全景声 / 超清母带）只传 br 无法命中，官方客户端同时
+     * 传 `level`。level 为空时保持旧的纯 br 请求行为。
+     */
+    suspend fun getSongUrl(ids: List<Long>, br: Int, level: String?) =
+        run({ api.eapiPost("/api/song/enhance/player/url", songUrlPayload(ids, br, level)) }) {
+            api.decode<SongUrlResponse>(it)
+        }
+
+    suspend fun getSongUrl(ids: List<Long>, quality: com.litemusic.shared.util.Quality) =
+        getSongUrl(ids, quality.br, quality.level)
 
     suspend fun getLyric(id: Long) =
         run({ api.weapiPost("/weapi/song/lyric", mapOf("id" to id, "lv" to -1, "kv" to -1, "tv" to -1, "rv" to -1)) }) { api.decode<LyricResponse>(it) }
@@ -428,10 +456,9 @@ class NMApi(private val api: ApiClient) {
         sid: Long = id,
         count: Int = 30,
     ): AppResult<List<Song>> = when (val result = run({
-        api.weapiPost(
-            "/weapi/playmode/intelligence/list",
-            intelligencePlayPayload(id, pid, sid, count),
-        )
+        // 心动模式是 App 端功能：优先 eapi（会带 App header 与完整登录态），
+        // 旧 weapi 通道对部分账号会直接返回 301。
+        api.eapiPost("/api/playmode/intelligence/list", intelligencePlayPayload(id, pid, sid, count))
     }) { api.decode<IntelligencePlayResponse>(it) }) {
         is AppResult.Success -> intelligenceSongs(result.data)
         is AppResult.Failure -> result

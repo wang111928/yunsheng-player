@@ -2,6 +2,7 @@ package com.litemusic.design.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -228,9 +229,11 @@ fun CoverCard(
     playlist: Playlist,
     modifier: Modifier = Modifier,
     showSubtitle: Boolean = false,
+    fillWidth: Boolean = false,
     onClick: () -> Unit,
 ) {
-    Column(modifier = modifier.width(112.dp).nmlPress(onClick)) {
+    val widthModifier = if (fillWidth) Modifier.fillMaxWidth() else Modifier.width(112.dp)
+    Column(modifier = modifier.then(widthModifier).nmlPress(onClick)) {
         Box {
             AsyncImage(
                 model = playlist.coverThumb,
@@ -274,6 +277,76 @@ fun CoverCard(
                 color = NmlTheme.colors.onSurfaceMuted,
                 maxLines = 1,
             )
+        }
+    }
+}
+
+/**
+ * 自适应封面行：按可用宽度决定每行卡片数量，卡片等宽铺满整行。
+ * 平板上不再把固定 112dp 的卡片堆在左侧、右侧留出大块空白。
+ */
+@Composable
+fun <T> AdaptiveCoverRow(
+    items: List<T>,
+    modifier: Modifier = Modifier,
+    minColumns: Int = 2,
+    maxColumns: Int = 8,
+    targetWidth: androidx.compose.ui.unit.Dp = 118.dp,
+    spacing: androidx.compose.ui.unit.Dp = 10.dp,
+    content: @Composable (T) -> Unit,
+) {
+    if (items.isEmpty()) return
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxWidth()) {
+        val columns = (maxWidth / targetWidth).toInt()
+            .coerceIn(minColumns, maxColumns)
+            // 条目少于列数时让首行正好铺满，避免只占左侧、右侧空出一角。
+            .coerceAtMost(items.size)
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            items.chunked(columns).forEach { rowItems ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(spacing)) {
+                    rowItems.forEach { item ->
+                        Box(Modifier.weight(1f)) { content(item) }
+                    }
+                    repeat(columns - rowItems.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * 自适应横滑行：横向拖动浏览，卡片宽度按屏宽自适应——
+ * 宽屏上卡片自动变宽正好铺满整行，手机上保持接近 [targetWidth] 的大小。
+ * 与 AdaptiveCoverRow 的区别：不折行，始终可以横向拖动。
+ */
+@Composable
+fun <T> AdaptiveLazyRow(
+    items: List<T>,
+    modifier: Modifier = Modifier,
+    targetWidth: androidx.compose.ui.unit.Dp = 132.dp,
+    spacing: androidx.compose.ui.unit.Dp = 12.dp,
+    contentPadding: androidx.compose.ui.unit.Dp = 16.dp,
+    content: @Composable (T) -> Unit,
+) {
+    if (items.isEmpty()) return
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxWidth()) {
+        // 一屏能塞下的卡片数（含间距），至少 2 张。
+        val visibleCount = ((maxWidth - contentPadding * 2 + spacing) / (targetWidth + spacing))
+            .toInt().coerceAtLeast(2)
+        // 卡片在剩余空间里均分放大，铺满整行；手机上基本等于 targetWidth。
+        val cardWidth = ((maxWidth - contentPadding * 2 - spacing * (visibleCount - 1)) / visibleCount)
+            .coerceAtLeast(targetWidth)
+        androidx.compose.foundation.lazy.LazyRow(
+            modifier = modifier.fillMaxWidth(),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = contentPadding),
+            horizontalArrangement = Arrangement.spacedBy(spacing),
+        ) {
+            items(items) { item ->
+                Box(
+                    androidx.compose.ui.Modifier
+                        .width(cardWidth),
+                ) { content(item) }
+            }
         }
     }
 }
@@ -513,4 +586,15 @@ fun NmlSearchEntryBar(
             )
         }
     }
+}
+
+/**
+ * 平板/横屏的左右留白：内容最大宽度 [maxContentWidth]，超出部分均分为两侧空白。
+ * 手机竖屏返回 0.dp，行为不变。
+ */
+@Composable
+fun nmlSidePadding(maxContentWidth: androidx.compose.ui.unit.Dp = 860.dp): androidx.compose.ui.unit.Dp {
+    val screenWidth = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
+        .coerceAtLeast(0).dp
+    return ((screenWidth - maxContentWidth) / 2).coerceAtLeast(0.dp)
 }

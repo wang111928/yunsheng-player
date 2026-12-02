@@ -533,14 +533,24 @@ class HomeRepository(
     suspend fun heartThrob(): AppResult<List<Song>> {
         val uid = auth.ensureUserId()
         if (uid <= 0L) return AppResult.Failure(-1, "登录后才能使用心动模式")
-        val playlists = when (val response = api.getUserPlaylists(uid, limit = HEART_THROB_PLAYLIST_LIMIT)) {
-            is AppResult.Success -> {
-                if (response.data.code != 200) {
-                    return AppResult.Failure(response.data.code, "心动模式歌单读取失败(${response.data.code})")
+        val initialPlaylists = api.getUserPlaylists(uid, limit = HEART_THROB_PLAYLIST_LIMIT)
+        val playlists: List<Playlist> = if (
+            initialPlaylists is AppResult.Success &&
+            initialPlaylists.data.code == 200 &&
+            initialPlaylists.data.playlist.isNotEmpty()
+        ) {
+            initialPlaylists.data.playlist
+        } else {
+            // weapi 对部分账号返回 301；换 App 通道再取一次，而不是直接报错。
+            when (val app = api.getUserPlaylistsApp(uid, limit = HEART_THROB_PLAYLIST_LIMIT)) {
+                is AppResult.Success -> if (app.data.code == 200) {
+                    app.data.playlist
+                } else {
+                    return AppResult.Failure(app.data.code, "心动模式歌单读取失败(${app.data.code})")
                 }
-                response.data.playlist
+                is AppResult.Failure ->
+                    return (initialPlaylists as? AppResult.Failure) ?: app
             }
-            is AppResult.Failure -> return response
         }
         val playlist = selectHeartThrobPlaylist(playlists, uid)
             ?: return AppResult.Failure(-1, "没有可用于心动模式的喜欢或自建歌单")
@@ -554,6 +564,11 @@ class HomeRepository(
             is AppResult.Failure -> return response
         } ?: return AppResult.Failure(-1, "心动模式种子歌单不存在")
         val seed = detail.tracks.firstOrNull { it.id > 0L }
+            ?: detail.trackIds.firstOrNull { it.id > 0L }?.let { track ->
+                // 部分歌单详情只返回 trackIds；按 id 补一次歌曲详情，避免心动模式无种子。
+                (api.getSongDetail(listOf(track.id)) as? AppResult.Success)
+                    ?.data?.songs?.firstOrNull { it.id > 0L }
+            }
             ?: return AppResult.Failure(-1, "心动模式种子歌单没有可播放歌曲")
         return api.intelligencePlay(id = seed.id, pid = playlist.id, sid = seed.id, count = HEART_THROB_SONG_LIMIT)
     }
@@ -795,7 +810,7 @@ class HomeRepository(
     }
 
     private companion object {
-        const val PLAYLIST_LIMIT = 6
+        const val PLAYLIST_LIMIT = 8
         const val PLAYLIST_POOL_LIMIT = 30
         const val PLAYLIST_WINDOW_CACHE_KEY = "home:recommendation-window:v1"
         const val PLAYLIST_CATALOG_CURSOR_CACHE_KEY = "home:recommendation-catalog-cursor:v1"

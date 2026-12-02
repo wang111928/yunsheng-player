@@ -92,6 +92,11 @@ class LibraryViewModel(
         val detail = (detailR as? AppResult.Success)?.data?.takeIf { it.code == 200 }
         val profile = detail?.profile
         val level = detail?.level
+        // 红心接口失败时不要显示 0：优先用「我喜欢的音乐」歌单的曲目数兜底。
+        val likedPlaylistCount = (listR as? AppResult.Success)?.data
+            ?.firstOrNull { it.name.contains("喜欢的音乐") || it.name.contains("喜歡的音樂") }
+            ?.trackCount ?: 0
+        val likedCount = if (likedR.isNotEmpty()) likedR.size else likedPlaylistCount
         _state.update { current ->
             if (current.session?.userId != uid || !current.session.sameLoginAs(expected)) return@update current
             current.copy(
@@ -103,7 +108,7 @@ class LibraryViewModel(
                 ),
                 myPlaylists = if (listR is AppResult.Success) listR.data else current.myPlaylists,
                 offlinePlaylistIds = offlinePlaylistIds,
-                likedCount = likedR.size,
+                likedCount = if (likedCount > 0) likedCount else current.likedCount,
                 follows = profile?.follows?.toInt() ?: current.follows,
                 followeds = profile?.followeds?.toInt() ?: current.followeds,
                 level = level ?: current.level,

@@ -6,7 +6,12 @@ import com.litemusic.shared.player.PlayPhase
 import com.litemusic.shared.player.PlayerStateMachine
 import com.litemusic.shared.player.QueueItem
 
-internal fun playbackMediaKey(item: QueueItem): String = item.id.toString() + "#" + item.quality.br
+/**
+ * Media identity is song id + quality *code*, not bitrate: several official tiers share a
+ * nominal bitrate (jymaster/sky), so bitrate alone would make two qualities look identical and
+ * skip a required re-resolve.
+ */
+internal fun playbackMediaKey(item: QueueItem): String = item.id.toString() + "#" + item.quality.code
 
 /** A forced URL refresh belongs to one direct song selection, not to a song forever. */
 internal data class UrlRefreshAttempt(

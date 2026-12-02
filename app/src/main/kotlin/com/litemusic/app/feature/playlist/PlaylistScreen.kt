@@ -231,155 +231,176 @@ fun PlaylistScreen(
             val visiblePlayableSongs = remember(visibleTracks, isOnline, offlineUnavailableIds) {
                 offlinePlayableQueue(visibleTracks, isOnline, offlineUnavailableIds)
             }
+            // 整页只有一个滚动容器：封面、搜索、排序、按钮和歌曲列表一起滚，
+            // 不再出现「只有下面歌曲列表能滑、上面内容动不了」的割裂感。
             Box(Modifier.fillMaxSize()) {
-            Column(Modifier.fillMaxSize()) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, "返回")
-                    }
-                    Text(pl.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f),
-                        maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Box {
-                        IconButton(onClick = { menuOpen = true }) { Icon(Icons.Default.MoreVert, "更多") }
-                        DropdownMenu(
-                            expanded = menuOpen,
-                            onDismissRequest = { menuOpen = false },
-                            containerColor = MaterialTheme.colorScheme.surface,
-                            tonalElevation = 4.dp,
-                            shadowElevation = 8.dp,
-                        ) {
-                            DropdownMenuItem(
-                                text = { Text("分享歌单") },
-                                colors = MenuDefaults.itemColors(textColor = MaterialTheme.colorScheme.onSurface),
-                                onClick = {
-                                    menuOpen = false
-                                    val link = playlistPublicLink(pl.id)
-                                    val intent = Intent(Intent.ACTION_SEND).apply {
-                                        type = "text/plain"
-                                        putExtra(Intent.EXTRA_TEXT, "分享歌单《${pl.name}》\n$link")
-                                    }
-                                    context.startActivity(Intent.createChooser(intent, "分享歌单"))
-                                },
-                            )
-                            DropdownMenuItem(
-                                text = { Text("复制歌单链接") },
-                                colors = MenuDefaults.itemColors(textColor = MaterialTheme.colorScheme.onSurface),
-                                onClick = {
-                                    menuOpen = false
-                                    val clipboard = context.getSystemService(android.content.ClipboardManager::class.java)
-                                    clipboard?.setPrimaryClip(android.content.ClipData.newPlainText("网易云歌单链接", playlistPublicLink(pl.id)))
-                                    scope.launch { snackbar.showSnackbar("歌单链接已复制") }
-                                },
-                            )
-                            if (state.isMine) {
-                                DropdownMenuItem(
-                                    text = { Text("编辑名称和简介") },
-                                    colors = MenuDefaults.itemColors(textColor = MaterialTheme.colorScheme.onSurface),
-                                    onClick = { menuOpen = false; editMetadata = true },
-                                )
-                                DropdownMenuItem(
-                                    text = { Text(if (selectingTracks) "退出歌曲管理" else "批量删除歌曲") },
-                                    colors = MenuDefaults.itemColors(textColor = MaterialTheme.colorScheme.onSurface),
-                                    onClick = {
-                                        menuOpen = false
-                                        selectingTracks = !selectingTracks
-                                        selectedTrackIds = emptySet()
-                                    },
-                                )
-                                DropdownMenuItem(
-                                    text = { Text("删除歌单") },
-                                    colors = MenuDefaults.itemColors(textColor = MaterialTheme.colorScheme.onSurface),
-                                    onClick = {
-                                        menuOpen = false
-                                        confirmDelete = true
-                                    },
-                                )
-                            }
-                            DropdownMenuItem(
-                                text = { Text(if (pl.subscribed) "取消收藏" else "收藏歌单") },
-                                colors = MenuDefaults.itemColors(textColor = MaterialTheme.colorScheme.onSurface),
-                                onClick = {
-                                    menuOpen = false
-                                    viewModel.toggleSubscribe()
-                                },
-                            )
-                        }
-                    }
-                }
-                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    AsyncImage(
-                        model = pl.cover,
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.size(128.dp).clip(RoundedCornerShape(20.dp)),
-                    )
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(pl.name, style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        pl.creator?.nickname?.takeIf { it.isNotBlank() }?.let { creator ->
-                            Text(creator, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                        if (pl.description.isNotBlank()) {
-                            Text(pl.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                        }
-                    }
-                }
-                Text(
-                    pl.trackCount.toString() + " 首 · " + formatCount(pl.playCount) + " 次播放",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                )
-                OutlinedTextField(
-                    value = trackQuery,
-                    onValueChange = { trackQuery = it },
-                    label = { Text("搜索歌单内歌曲") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-                )
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PlaylistTrackOrder.entries.forEach { order ->
-                        TextButton(onClick = { trackOrder = order }) {
-                            Text(if (trackOrder == order) "✓ ${order.label}" else order.label)
-                        }
-                    }
-                    TextButton(onClick = { offlineOnly = !offlineOnly }) {
-                        Text(if (offlineOnly) "✓ 仅离线可播" else "仅离线可播")
-                    }
-                }
-                if (selectingTracks) Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("已选 ${selectedTrackIds.size} 首", modifier = Modifier.weight(1f))
-                    TextButton(enabled = !state.mutating && selectedTrackIds.isNotEmpty(), onClick = {
-                        viewModel.removeTracks(selectedTrackIds.toList()) {
-                            selectedTrackIds = emptySet()
-                            selectingTracks = false
-                        }
-                    }) { Text(if (state.mutating) "正在删除…" else "删除所选") }
-                }
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                LazyColumn(
+                    Modifier
+                        .fillMaxSize()
+                        .clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
+                        .background(MaterialTheme.colorScheme.surface),
+                    contentPadding = PaddingValues(start = com.litemusic.design.components.nmlSidePadding(), end = com.litemusic.design.components.nmlSidePadding(), bottom = 24.dp),
                 ) {
-                    NmlButton(onClick = {
-                        player.playSongs(navController, visiblePlayableSongs, 0)
-                    }, enabled = visiblePlayableSongs.isNotEmpty(), modifier = Modifier.weight(1f)) {
+                    item(key = "topbar") {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.PlayArrow, null)
-                            Text("全部播放", style = MaterialTheme.typography.labelLarge)
+                            IconButton(onClick = { navController.popBackStack() }) {
+                                Icon(Icons.AutoMirrored.Filled.ArrowBack, "返回")
+                            }
+                            Text(pl.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f),
+                                maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Box {
+                                IconButton(onClick = { menuOpen = true }) { Icon(Icons.Default.MoreVert, "更多") }
+                                DropdownMenu(
+                                    expanded = menuOpen,
+                                    onDismissRequest = { menuOpen = false },
+                                    containerColor = MaterialTheme.colorScheme.surface,
+                                    tonalElevation = 4.dp,
+                                    shadowElevation = 8.dp,
+                                ) {
+                                    DropdownMenuItem(
+                                        text = { Text("分享歌单") },
+                                        colors = MenuDefaults.itemColors(textColor = MaterialTheme.colorScheme.onSurface),
+                                        onClick = {
+                                            menuOpen = false
+                                            val link = playlistPublicLink(pl.id)
+                                            val intent = Intent(Intent.ACTION_SEND).apply {
+                                                type = "text/plain"
+                                                putExtra(Intent.EXTRA_TEXT, "分享歌单《${pl.name}》\n$link")
+                                            }
+                                            context.startActivity(Intent.createChooser(intent, "分享歌单"))
+                                        },
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("复制歌单链接") },
+                                        colors = MenuDefaults.itemColors(textColor = MaterialTheme.colorScheme.onSurface),
+                                        onClick = {
+                                            menuOpen = false
+                                            val clipboard = context.getSystemService(android.content.ClipboardManager::class.java)
+                                            clipboard?.setPrimaryClip(android.content.ClipData.newPlainText("网易云歌单链接", playlistPublicLink(pl.id)))
+                                            scope.launch { snackbar.showSnackbar("歌单链接已复制") }
+                                        },
+                                    )
+                                    if (state.isMine) {
+                                        DropdownMenuItem(
+                                            text = { Text("编辑名称和简介") },
+                                            colors = MenuDefaults.itemColors(textColor = MaterialTheme.colorScheme.onSurface),
+                                            onClick = { menuOpen = false; editMetadata = true },
+                                        )
+                                        DropdownMenuItem(
+                                            text = { Text(if (selectingTracks) "退出歌曲管理" else "批量删除歌曲") },
+                                            colors = MenuDefaults.itemColors(textColor = MaterialTheme.colorScheme.onSurface),
+                                            onClick = {
+                                                menuOpen = false
+                                                selectingTracks = !selectingTracks
+                                                selectedTrackIds = emptySet()
+                                            },
+                                        )
+                                        DropdownMenuItem(
+                                            text = { Text("删除歌单") },
+                                            colors = MenuDefaults.itemColors(textColor = MaterialTheme.colorScheme.onSurface),
+                                            onClick = {
+                                                menuOpen = false
+                                                confirmDelete = true
+                                            },
+                                        )
+                                    }
+                                    DropdownMenuItem(
+                                        text = { Text(if (pl.subscribed) "取消收藏" else "收藏歌单") },
+                                        colors = MenuDefaults.itemColors(textColor = MaterialTheme.colorScheme.onSurface),
+                                        onClick = {
+                                            menuOpen = false
+                                            viewModel.toggleSubscribe()
+                                        },
+                                    )
+                                }
+                            }
                         }
                     }
-                    IconButton(onClick = { viewModel.toggleSubscribe() }, containerColor = MaterialTheme.colorScheme.surface) {
-                        Icon(
-                            if (pl.subscribed) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                            if (pl.subscribed) "取消收藏" else "收藏",
-                            tint = MaterialTheme.colorScheme.primary,
+                    item(key = "header") {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                            AsyncImage(
+                                model = pl.cover,
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.size(128.dp).clip(RoundedCornerShape(20.dp)),
+                            )
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(pl.name, style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                pl.creator?.nickname?.takeIf { it.isNotBlank() }?.let { creator ->
+                                    Text(creator, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                                if (pl.description.isNotBlank()) {
+                                    Text(pl.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                                }
+                            }
+                        }
+                    }
+                    item(key = "stats") {
+                        Text(
+                            pl.trackCount.toString() + " 首 · " + formatCount(pl.playCount) + " 次播放",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                         )
                     }
-                }
-                LazyColumn(Modifier.weight(1f).clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)).background(MaterialTheme.colorScheme.surface), contentPadding = PaddingValues(bottom = 24.dp)) {
+                    item(key = "search") {
+                        OutlinedTextField(
+                            value = trackQuery,
+                            onValueChange = { trackQuery = it },
+                            label = { Text("搜索歌单内歌曲") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                        )
+                    }
+                    item(key = "order") {
+                        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            PlaylistTrackOrder.entries.forEach { order ->
+                                TextButton(onClick = { trackOrder = order }) {
+                                    Text(if (trackOrder == order) "✓ ${order.label}" else order.label)
+                                }
+                            }
+                            TextButton(onClick = { offlineOnly = !offlineOnly }) {
+                                Text(if (offlineOnly) "✓ 仅离线可播" else "仅离线可播")
+                            }
+                        }
+                    }
+                    if (selectingTracks) item(key = "select-bar") {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text("已选 ${selectedTrackIds.size} 首", modifier = Modifier.weight(1f))
+                            TextButton(enabled = !state.mutating && selectedTrackIds.isNotEmpty(), onClick = {
+                                viewModel.removeTracks(selectedTrackIds.toList()) {
+                                    selectedTrackIds = emptySet()
+                                    selectingTracks = false
+                                }
+                            }) { Text(if (state.mutating) "正在删除…" else "删除所选") }
+                        }
+                    }
+                    item(key = "actions") {
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            NmlButton(onClick = {
+                                player.playSongs(navController, visiblePlayableSongs, 0)
+                            }, enabled = visiblePlayableSongs.isNotEmpty(), modifier = Modifier.weight(1f)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Default.PlayArrow, null)
+                                    Text("全部播放", style = MaterialTheme.typography.labelLarge)
+                                }
+                            }
+                            IconButton(onClick = { viewModel.toggleSubscribe() }, containerColor = MaterialTheme.colorScheme.surface) {
+                                Icon(
+                                    if (pl.subscribed) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                                    if (pl.subscribed) "取消收藏" else "收藏",
+                                    tint = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                        }
+                    }
                     item(key = "songs-heading") { SectionHeader("歌曲列表") }
-                    if (visibleTracks.isEmpty()) item {
+                    if (visibleTracks.isEmpty()) item(key = "songs-empty") {
                         Text(
                             "这个歌单暂无可播放歌曲",
                             modifier = Modifier.fillMaxWidth().padding(24.dp),
@@ -429,7 +450,6 @@ fun PlaylistScreen(
                         )
                     }
                 }
-            }
                 NmSnackbarHost(
                     hostState = snackbar,
                     modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 16.dp, vertical = 18.dp),

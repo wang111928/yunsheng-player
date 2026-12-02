@@ -1111,13 +1111,54 @@ private fun LazyListScope.eventCommentItems(
                                 .clickable(enabled = onReply != null) { onReply?.invoke(comment) },
                             style = MaterialTheme.typography.bodyMedium,
                         )
-                        comment.beReplied.firstOrNull()?.let { replied ->
-                            Text(
-                                "回复 ${replied.user?.nickname.orEmpty()}：${displayEmotes(replied.content)}",
-                                modifier = Modifier.padding(top = 3.dp),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                        // 楼中楼：官方样式，浅色卡片内逐条列出回复，不再和主评论挤在一起。
+                        if (comment.beReplied.isNotEmpty()) {
+                            Column(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 6.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
+                                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                comment.beReplied.take(3).forEach { replied ->
+                                    Row(verticalAlignment = Alignment.Top) {
+                                        AsyncImage(
+                                            model = replied.user?.avatarUrl,
+                                            contentDescription = null,
+                                            contentScale = ContentScale.Crop,
+                                            modifier = Modifier
+                                                .size(20.dp)
+                                                .clip(CircleShape)
+                                                .clickable(enabled = (replied.user?.userId ?: 0L) > 0L) {
+                                                    replied.user?.userId?.takeIf { it > 0L }?.let(onOpenUser)
+                                                },
+                                        )
+                                        Column(Modifier.weight(1f).padding(start = 6.dp)) {
+                                            Text(
+                                                replied.user?.nickname.orEmpty().ifBlank { "云村用户" },
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.primary,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                            Text(
+                                                displayEmotes(replied.content),
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                            )
+                                        }
+                                    }
+                                }
+                                if (comment.beReplied.size > 3) {
+                                    Text(
+                                        "共 ${comment.beReplied.size} 条回复",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
                         }
                         Text(
                             "回复",

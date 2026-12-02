@@ -1,6 +1,8 @@
 package com.litemusic.app.feature.comment
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,6 +30,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -222,26 +227,34 @@ private fun CommentRow(comment: Comment, viewModel: CommentViewModel, isScam: Bo
     Column(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 4.dp)
+            .padding(horizontal = 12.dp, vertical = 6.dp)
             .clip(RoundedCornerShape(18.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.34f))
-            .padding(horizontal = 8.dp, vertical = 6.dp),
+            .padding(horizontal = 10.dp, vertical = 10.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AsyncImage(
                 model = comment.user?.avatarUrl,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.size(28.dp).clip(CircleShape),
+                modifier = Modifier.size(30.dp).clip(CircleShape),
             )
-            Text(
-                comment.user?.nickname ?: "匿名",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 8.dp).weight(1f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Column(Modifier.weight(1f).padding(start = 8.dp)) {
+                Text(
+                    comment.user?.nickname ?: "匿名",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                comment.time.takeIf { it > 0 }?.let { ts ->
+                    Text(
+                        formatCommentTime(ts),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
             IconButton(onClick = { viewModel.like(comment) }) {
                 Icon(
                     if (comment.liked) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
@@ -256,29 +269,90 @@ private fun CommentRow(comment: Comment, viewModel: CommentViewModel, isScam: Bo
         Text(
             displayEmotes(comment.content),
             style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.padding(top = 4.dp, start = 36.dp),
+            modifier = Modifier.padding(top = 6.dp, start = 38.dp),
         )
-        comment.beReplied.firstOrNull()?.let { parent ->
-            Text(
-                "回复 @${parent.user?.nickname ?: "匿名"}：${displayEmotes(parent.content)}",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 36.dp, top = 4.dp),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
+        // 楼中楼：官方客户端样式，浅色卡片内逐条列出回复，超出 2 条折叠。
+        if (comment.beReplied.isNotEmpty()) {
+            var expanded by remember(comment.commentId) { mutableStateOf(false) }
+            val visible = if (expanded) comment.beReplied else comment.beReplied.take(2)
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(start = 38.dp, top = 6.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                visible.forEach { parent ->
+                    Row(verticalAlignment = Alignment.Top) {
+                        AsyncImage(
+                            model = parent.user?.avatarUrl,
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.size(20.dp).clip(CircleShape),
+                        )
+                        Column(Modifier.weight(1f).padding(start = 6.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    parent.user?.nickname ?: "匿名",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false),
+                                )
+                                if (parent.user?.userId == comment.user?.userId && comment.user?.userId != null) {
+                                    Text(
+                                        "作者",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier
+                                            .padding(start = 4.dp)
+                                            .clip(RoundedCornerShape(4.dp))
+                                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f))
+                                            .padding(horizontal = 4.dp, vertical = 1.dp),
+                                    )
+                                }
+                            }
+                            Text(
+                                displayEmotes(parent.content),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                        }
+                    }
+                }
+                if (comment.beReplied.size > visible.size || !expanded && comment.beReplied.size > 2) {
+                    Text(
+                        "共 ${comment.beReplied.size} 条回复 >",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable { expanded = true }
+                            .padding(horizontal = 2.dp, vertical = 2.dp),
+                    )
+                }
+            }
         }
         if (isScam) {
             Text(
                 "⚠ 疑似广告",
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.padding(start = 36.dp, top = 2.dp),
+                modifier = Modifier.padding(start = 38.dp, top = 2.dp),
             )
         }
         TextButton(
             onClick = { viewModel.replyTo(comment) },
-            modifier = Modifier.padding(start = 28.dp),
+            modifier = Modifier.padding(start = 30.dp),
         ) { Text("回复", style = MaterialTheme.typography.labelMedium) }
     }
+}
+
+private fun formatCommentTime(ts: Long): String {
+    if (ts <= 0) return ""
+    val sdf = java.text.SimpleDateFormat("MM-dd", java.util.Locale.getDefault())
+    return sdf.format(java.util.Date(ts))
 }

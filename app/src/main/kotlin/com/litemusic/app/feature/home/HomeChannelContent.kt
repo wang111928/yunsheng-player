@@ -3,6 +3,7 @@ package com.litemusic.app.feature.home
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -471,7 +472,7 @@ internal fun HomeChannelContent(
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = PaddingValues(start = 16.dp + com.litemusic.design.components.nmlSidePadding(), top = 16.dp, end = 16.dp + com.litemusic.design.components.nmlSidePadding(), bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
@@ -503,30 +504,31 @@ internal fun HomeChannelContent(
                     )
                 } }
                 if (musicToplists.isNotEmpty()) item(key = "music-toplists") {
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        items(musicToplists.take(12), key = { it.id }) { toplist ->
-                            Column(
-                                modifier = Modifier.width(132.dp).nmlPressable(onClick = {
-                                    navController.navigate(Routes.playlist(toplist.id))
-                                }),
-                            ) {
-                                AsyncImage(
-                                    model = toplist.coverThumb,
-                                    contentDescription = null,
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier.size(132.dp).clip(RoundedCornerShape(12.dp)),
-                                )
-                                Text(
-                                    toplist.name,
-                                    modifier = Modifier.padding(top = 6.dp),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    style = MaterialTheme.typography.titleSmall,
-                                )
-                                toplist.updateFrequency.takeIf { it.isNotBlank() }?.let { frequency ->
-                                    Text(frequency, style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-                                }
+                    com.litemusic.design.components.AdaptiveLazyRow(
+                        items = musicToplists,
+                        targetWidth = 132.dp,
+                    ) { toplist ->
+                        Column(
+                            modifier = Modifier.fillMaxWidth().nmlPressable(onClick = {
+                                navController.navigate(Routes.playlist(toplist.id))
+                            }),
+                        ) {
+                            AsyncImage(
+                                model = toplist.coverThumb,
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(12.dp)),
+                            )
+                            Text(
+                                toplist.name,
+                                modifier = Modifier.padding(top = 6.dp),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                style = MaterialTheme.typography.titleSmall,
+                            )
+                            toplist.updateFrequency.takeIf { it.isNotBlank() }?.let { frequency ->
+                                Text(frequency, style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                             }
                         }
                     }
@@ -549,7 +551,7 @@ internal fun HomeChannelContent(
                     RadioChannelFeature(
                         title = "热门播客",
                         subtitle = "发现值得反复收听的声音",
-                        stations = feed.stations.take(6),
+                        stations = feed.stations.take(8),
                         onSelect = { selectedRadio = it },
                     )
                 }
@@ -563,7 +565,7 @@ internal fun HomeChannelContent(
                     RadioChannelFeature(
                         title = "热门听书",
                         subtitle = "榜单与精选内容",
-                        stations = feed.stations.take(6),
+                        stations = feed.stations.take(8),
                         onSelect = { selectedRadio = it },
                     )
                 }
@@ -715,23 +717,25 @@ private fun RadioChannelFeature(
         Text(title, style = MaterialTheme.typography.titleMedium)
         Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 2.dp, bottom = 10.dp))
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            items(stations, key = { "feature-${it.id}" }) { station ->
-                Column(
-                    modifier = Modifier.width(128.dp).nmlPressable(onClick = { onSelect(station) }),
-                ) {
-                    AsyncImage(
-                        model = station.coverUrl,
-                        contentDescription = station.name,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.size(128.dp).clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceVariant),
-                    )
-                    Text(station.name, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.padding(top = 6.dp))
-                }
+        // 横向拖动的电台行；宽屏卡片自动放大铺满整行。
+        com.litemusic.design.components.AdaptiveLazyRow(
+            items = stations,
+            targetWidth = 132.dp,
+        ) { station ->
+            Column(
+                modifier = Modifier.fillMaxWidth().nmlPressable(onClick = { onSelect(station) }),
+            ) {
+                AsyncImage(
+                    model = station.coverUrl,
+                    contentDescription = station.name,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(16.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant),
+                )
+                Text(station.name, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(top = 6.dp))
             }
-        }
-    }
+        }    }
 }
 
 @Composable

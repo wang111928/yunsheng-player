@@ -1,3 +1,6 @@
 <resources>
     <string name="app_name">云声</string>
+    <string name="adwatch_service_label">免费听助手</string>
+    <string name="adwatch_service_summary">在官方网易云音乐里自动看广告领免费听</string>
+    <string name="adwatch_service_desc">监测官方网易云音乐的「看广告领免费听」入口，自动完成观看与领取。仅在官方 App 内点击界面元素，不读取其他应用内容。</string>
 </resources>

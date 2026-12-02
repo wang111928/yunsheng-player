@@ -205,15 +205,17 @@ internal fun cachedQualityForOfflinePlayback(
     isComplete: (Quality) -> Boolean,
 ): Quality? {
     if (item.isLocal) return item.quality
+    val requestedRank = Quality.rank(item.quality)
     val ordered = Quality.entries.sortedWith(
         compareBy<Quality> { candidate ->
             when {
                 candidate == item.quality -> 0
-                candidate.br < item.quality.br -> 1
+                Quality.rank(candidate) < requestedRank -> 1
                 else -> 2
             }
         }.thenByDescending { candidate ->
-            if (candidate.br < item.quality.br) candidate.br else -candidate.br
+            val rank = Quality.rank(candidate)
+            if (rank < requestedRank) rank else -rank
         },
     )
     return ordered.firstOrNull(isComplete)

@@ -120,7 +120,7 @@ class PlaybackIntentTest {
             else -> error("prepare buffering must produce a playback phase")
         }
 
-        assertTrue(canApplyResolvedSource("2#320000", "2#320000", stateMachine.state.value.phase))
+        assertTrue(canApplyResolvedSource("2#320K", "2#320K", stateMachine.state.value.phase))
     }
 
     @Test
@@ -137,12 +137,12 @@ class PlaybackIntentTest {
 
     @Test
     fun aResolvedUrlForAnOldItemCannotApplyToTheCurrentItem() {
-        assertFalse(canApplyResolvedSource("old#320000", "new#320000", PlayPhase.PLAYING))
+        assertFalse(canApplyResolvedSource("old#320K", "new#320K", PlayPhase.PLAYING))
     }
 
     @Test
     fun anErrorRecoveryRespectsAPauseWhileTheUrlRequestWasPending() {
-        assertFalse(canApplyResolvedSource("song#320000", "song#320000", PlayPhase.PAUSED))
+        assertFalse(canApplyResolvedSource("song#320K", "song#320K", PlayPhase.PAUSED))
     }
 
     @Test
@@ -152,7 +152,7 @@ class PlaybackIntentTest {
 
         assertTrue(synchronizePauseFromPlayWhenReady(stateMachine, playWhenReady = false, suppressInternalPause = false))
         assertEquals(PlayPhase.PAUSED, stateMachine.state.value.phase)
-        assertFalse(canApplyResolvedSource("1#320000", "1#320000", stateMachine.state.value.phase))
+        assertFalse(canApplyResolvedSource("1#320K", "1#320K", stateMachine.state.value.phase))
     }
 
     @Test
@@ -168,22 +168,22 @@ class PlaybackIntentTest {
     fun anOldPlayerItemCannotBeDirectlyPlayedForANewSelection() {
         val current = QueueItem(2, "new song", "artist")
 
-        assertFalse(canControlActiveMedia("1#320000", current))
-        assertTrue(canControlActiveMedia("2#192000", current))
+        assertFalse(canControlActiveMedia("1#320K", current))
+        assertTrue(canControlActiveMedia("2#192K", current))
     }
 
     @Test
     fun anOldPlayerCallbackCannotChangeTheNewSelectionsUiState() {
-        assertFalse(isCurrentMediaEvent("1#320000", "2#320000"))
-        assertTrue(isCurrentMediaEvent("2#320000", "2#320000"))
-        assertFalse(isCurrentMediaEvent(null, "2#320000"))
+        assertFalse(isCurrentMediaEvent("1#320K", "2#320K"))
+        assertTrue(isCurrentMediaEvent("2#320K", "2#320K"))
+        assertFalse(isCurrentMediaEvent(null, "2#320K"))
     }
 
     @Test
     fun oldFailureRecoveryCannotOverwriteAReselectedSameMediaKey() {
-        assertFalse(isCurrentSelection("2#320000", 4, "2#320000", 5))
-        assertTrue(isCurrentSelection("2#320000", 5, "2#320000", 5))
-        assertFalse(isCurrentSelection("2#320000", 5, "3#320000", 5))
+        assertFalse(isCurrentSelection("2#320K", 4, "2#320K", 5))
+        assertTrue(isCurrentSelection("2#320K", 5, "2#320K", 5))
+        assertFalse(isCurrentSelection("2#320K", 5, "3#320K", 5))
     }
 
     @Test
@@ -210,7 +210,7 @@ class PlaybackIntentTest {
 
         assertTrue(synchronizePauseFromPlayWhenReady(stateMachine, playWhenReady = false, suppressInternalPause = false))
         assertEquals(PlayPhase.PAUSED, stateMachine.state.value.phase)
-        assertFalse(canApplyResolvedSource("2#192000", "2#192000", stateMachine.state.value.phase))
+        assertFalse(canApplyResolvedSource("2#192K", "2#192K", stateMachine.state.value.phase))
     }
 
     @Test
@@ -243,9 +243,9 @@ class PlaybackIntentTest {
 
     @Test
     fun adjacentDuplicateMediaNeedsAnExplicitRestart() {
-        assertTrue(shouldRestartEndedMedia("7#320000", "7#320000"))
-        assertFalse(shouldRestartEndedMedia("7#320000", "8#320000"))
-        assertFalse(shouldRestartEndedMedia(null, "7#320000"))
+        assertTrue(shouldRestartEndedMedia("7#320K", "7#320K"))
+        assertFalse(shouldRestartEndedMedia("7#320K", "8#320K"))
+        assertFalse(shouldRestartEndedMedia(null, "7#320K"))
     }
 
     @Test
@@ -259,8 +259,8 @@ class PlaybackIntentTest {
     @Test
     fun externalPlayDoesNotTargetAnInstalledOldItemWhileNewSelectionResolves() {
         val selected = QueueItem(2, "new", "artist")
-        assertFalse(canForwardExternalPlayToInstalledMedia("1#192000", selected))
-        assertTrue(canForwardExternalPlayToInstalledMedia("2#192000", selected))
+        assertFalse(canForwardExternalPlayToInstalledMedia("1#192K", selected))
+        assertTrue(canForwardExternalPlayToInstalledMedia("2#192K", selected))
     }
 
     @Test
@@ -332,9 +332,9 @@ class PlaybackIntentTest {
 
     @Test
     fun sourceFailureClearsOnlyAStalePlayerItemForTheStillSelectedSong() {
-        assertTrue(shouldClearStaleMediaAfterSourceFailure("2#192000", "2#192000", "1#192000"))
-        assertFalse(shouldClearStaleMediaAfterSourceFailure("2#192000", "3#192000", "1#192000"))
-        assertFalse(shouldClearStaleMediaAfterSourceFailure("2#192000", "2#192000", "2#192000"))
+        assertTrue(shouldClearStaleMediaAfterSourceFailure("2#192K", "2#192K", "1#192K"))
+        assertFalse(shouldClearStaleMediaAfterSourceFailure("2#192K", "3#192K", "1#192K"))
+        assertFalse(shouldClearStaleMediaAfterSourceFailure("2#192K", "2#192K", "2#192K"))
     }
 
     @Test
@@ -355,7 +355,7 @@ class PlaybackIntentTest {
         assertEquals(PlayPhase.LOADING, stateMachine.state.value.phase)
         stateMachine.onPaused()
 
-        assertFalse(canApplyResolvedSource("2#192000", "2#192000", stateMachine.state.value.phase))
+        assertFalse(canApplyResolvedSource("2#192K", "2#192K", stateMachine.state.value.phase))
     }
 
     @Test
@@ -388,7 +388,7 @@ class PlaybackIntentTest {
 
         stateMachine.onPaused()
 
-        assertFalse(canApplyResolvedSource("2#192000", "2#192000", stateMachine.state.value.phase))
+        assertFalse(canApplyResolvedSource("2#192K", "2#192K", stateMachine.state.value.phase))
     }
 
     private fun restoredSnapshot() = QueueSnapshot(

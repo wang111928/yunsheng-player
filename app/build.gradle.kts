@@ -8,8 +8,8 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
-val nmlVersionCode = 242
-val nmlVersionName = "0.2.42"
+val nmlVersionCode = 246
+val nmlVersionName = "0.2.46"
 // Explicitly opt in to the isolated authorization experiment. Stable installs keep their identity.
 val authHandoffExperiment = providers.gradleProperty("nmlAuthHandoffExperiment")
     .map { it.toBooleanStrict() }.getOrElse(false)

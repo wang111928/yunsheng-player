@@ -35,7 +35,7 @@ class SongRepository(
      */
     suspend fun resolveUrl(item: QueueItem, forceRefresh: Boolean = false): String {
         item.localPath?.let { return it }
-        val cacheKey = "url:" + item.id + ":" + item.quality.br
+        val cacheKey = "url:" + item.id + ":" + item.quality.code
         if (forceRefresh) {
             DbgLog.w("SongRepo", "resolveUrl forceRefresh id=${item.id} br=${item.quality.br}")
             cache.remove(cacheKey)
@@ -53,7 +53,7 @@ class SongRepository(
                 }
             }
         }
-        val r = api.getSongUrl(listOf(item.id), item.quality.br)
+        val r = api.getSongUrl(listOf(item.id), item.quality)
         if (r is AppResult.Success) {
             val url = r.data.data.firstOrNull { it.url.isNotBlank() }?.url
             if (!url.isNullOrBlank()) {

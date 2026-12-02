@@ -184,8 +184,12 @@ fun PlaylistHubScreen(
                 modifier = Modifier.fillMaxSize().padding(padding),
             ) {
                 LazyVerticalGrid(
-                    columns = GridCells.Fixed(2), state = gridState,
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
+                    columns = GridCells.Adaptive(minSize = 300.dp), state = gridState,
+                    contentPadding = PaddingValues(
+                        start = 16.dp + com.litemusic.design.components.nmlSidePadding(),
+                        end = 16.dp + com.litemusic.design.components.nmlSidePadding(),
+                        top = 4.dp, bottom = 24.dp,
+                    ),
                     horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
                     item(span = { GridItemSpan(maxLineSpan) }, key = "search") { NmlSearchEntryBar(onClick = { navController.navigate(Routes.SEARCH) }) }
@@ -201,20 +205,23 @@ fun PlaylistHubScreen(
                     if (playlists.isNotEmpty()) {
                         item(span = { GridItemSpan(maxLineSpan) }, key = "featured-title") { SectionHeader("精选歌单", actionText = "换一批", onAction = { viewModel.load(force = true) }, horizontalPadding = 0.dp) }
                         item(span = { GridItemSpan(maxLineSpan) }, key = "featured-row") {
-                            LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                items(playlists.take(6), key = { it.id }) { playlist ->
-                                    CoverCard(playlist, modifier = Modifier.width(132.dp), onClick = { navController.navigate(Routes.playlist(playlist.id)) })
-                                }
+                            // 横向拖动的封面行；宽屏卡片自动放大铺满整行。
+                            com.litemusic.design.components.AdaptiveLazyRow(
+                                items = playlists.take(12),
+                                targetWidth = 132.dp,
+                            ) { playlist ->
+                                CoverCard(playlist, fillWidth = true, onClick = { navController.navigate(Routes.playlist(playlist.id)) })
                             }
                         }
                     }
                     if (toplists.isNotEmpty()) {
                         item(span = { GridItemSpan(maxLineSpan) }, key = "ranking-title") { SectionHeader("排行榜", actionText = "全部榜单", onAction = { navController.navigate(Routes.TOPLISTS) }, horizontalPadding = 0.dp) }
                         item(span = { GridItemSpan(maxLineSpan) }, key = "ranking-row") {
-                            LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                items(toplists.take(6), key = { it.id }) { playlist ->
-                                    CoverCard(playlist, modifier = Modifier.width(124.dp), showSubtitle = true, onClick = { navController.navigate(Routes.playlist(playlist.id)) })
-                                }
+                            com.litemusic.design.components.AdaptiveLazyRow(
+                                items = toplists,
+                                targetWidth = 124.dp,
+                            ) { playlist ->
+                                CoverCard(playlist, fillWidth = true, showSubtitle = true, onClick = { navController.navigate(Routes.playlist(playlist.id)) })
                             }
                         }
                     }

@@ -20,7 +20,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Yunsheng"
+rootProject.name = "netease-music-lite"
 
 include(":shared")
 include(":network-core")

@@ -1,6 +1,5 @@
 .gradle/
-.kotlin/
-**/build/
+build/
 local.properties
 .idea/
 *.iml
@@ -8,9 +7,7 @@ captures/
 .externalNativeBuild/
 .cxx/
 app/release/
+
 .tmp-web-chrome/
-*.log
-*.apk
-*.aab
-*.jks
-*.keystore
+.kotlin/
+work-build*.log

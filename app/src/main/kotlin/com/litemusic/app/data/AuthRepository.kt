@@ -44,15 +44,18 @@ class AuthRepository(
                 if (acc.data.code != 200) return AppResult.Failure(acc.data.code, "账号资料读取失败(${acc.data.code})")
                 val a = acc.data.account
                 val p = acc.data.profile
-                if (a == null || a.id <= 0L || p == null ||
-                    (current.userId > 0L && current.userId != a.id)
-                ) return AppResult.Failure(-1, "账号资料与当前登录不匹配，请重新登录")
+                if (a == null || a.id <= 0L || p == null) {
+                    return AppResult.Failure(-1, "账号资料读取失败，请检查网络后重试")
+                }
+                // The cookie is the source of truth: when it answers for a different uid than the
+                // locally stored one (account switch, stale QR session), adopt the server identity
+                // instead of blocking every page with a "登录状态不匹配" banner.
                 val updated = current.copy(
-                    userId = a?.id ?: current.userId,
-                    nickname = p?.nickname ?: current.nickname,
-                    avatar = p?.avatarUrl ?: current.avatar,
-                    vip = (a?.vipType ?: 0) > 0 || (a?.vipLevel ?: 0) > 0,
-                    vipLevel = a?.vipLevel?.takeIf { it > 0 } ?: 0,
+                    userId = a.id,
+                    nickname = p.nickname.ifBlank { current.nickname },
+                    avatar = p.avatarUrl.ifBlank { current.avatar },
+                    vip = (a.vipType) > 0 || (a.vipLevel) > 0,
+                    vipLevel = a.vipLevel.takeIf { it > 0 } ?: 0,
                 )
                 if (!authStore.updateProfile(current, updated)) {
                     return AppResult.Failure(-1, "登录状态已变化，请重新刷新")

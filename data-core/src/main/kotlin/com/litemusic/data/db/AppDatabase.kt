@@ -95,6 +95,13 @@ interface SearchHistoryDao {
 
     @Query("DELETE FROM search_history WHERE keyword = :keyword")
     suspend fun delete(keyword: String)
+
+    /** 清理历史表里已存在的重复关键词行，只保留每组最新一条。 */
+    @Query(
+        "DELETE FROM search_history WHERE id NOT IN " +
+            "(SELECT MAX(id) FROM search_history GROUP BY keyword)",
+    )
+    suspend fun dedupe()
 }
 
 @Dao

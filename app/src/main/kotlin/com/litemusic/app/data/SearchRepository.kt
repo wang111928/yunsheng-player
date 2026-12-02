@@ -140,11 +140,22 @@ class SearchRepository(
         ).asSuccess()
     }
 
-    suspend fun history(): List<String> = historyDao.recent(10).map { it.keyword }
+    suspend fun history(): List<String> {
+        // 旧版本留过重复行：读取时顺手清理一次，再取去重后的最新历史。
+        historyDao.dedupe()
+        return historyDao.recent(30)
+            .map { it.keyword.trim() }
+            .filter { it.isNotEmpty() }
+            .distinct()
+            .take(10)
+    }
 
     suspend fun addHistory(keyword: String) {
-        if (keyword.isBlank()) return
-        historyDao.insert(SearchHistoryEntity(keyword = keyword, ts = System.currentTimeMillis()))
+        val value = keyword.trim()
+        if (value.isBlank()) return
+        // 同一个词只保留最新一条，避免历史面板出现重复关键词。
+        historyDao.delete(value)
+        historyDao.insert(SearchHistoryEntity(keyword = value, ts = System.currentTimeMillis()))
     }
 
     suspend fun removeHistory(keyword: String) = historyDao.delete(keyword)

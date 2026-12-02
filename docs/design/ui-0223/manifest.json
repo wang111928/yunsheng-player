@@ -1,0 +1,152 @@
+{
+  "date": "2026-10-02",
+  "version": "0.2.23",
+  "canvaThemeOverview": "https://www.canva.com/M/MAHWy_Qakb4?utm_source=OC-AaBlKrqBJJNF&utm_campaign=agent_connector_create_image_asset_opened",
+  "notes": "设计效果图采用示例内容与无衬线演示排版；实机截图沿用设备系统字体。生成图不是所有版式均已在APK实现的证明。",
+  "entries": [
+    {
+      "id": "01-home-comparison",
+      "title": "首页优化前后与深浅色对照",
+      "desc": "原界面、优化浅色、优化深色",
+      "kind": "design"
+    },
+    {
+      "id": "03-home-channels",
+      "title": "首页频道 · 心动 / 音乐 / 播客 / 听书",
+      "desc": "心动 / 音乐 / 播客 / 听书",
+      "kind": "design"
+    },
+    {
+      "id": "04-playlist-ranking",
+      "title": "歌单与榜单 · 浏览 / 排行 / 详情 / 红心",
+      "desc": "浏览 / 排行 / 详情 / 红心",
+      "kind": "design"
+    },
+    {
+      "id": "05-notes-profile",
+      "title": "笔记与主页 · 推荐 / 关注 / 详情 / 个人主页",
+      "desc": "推荐 / 关注 / 详情 / 个人主页",
+      "kind": "design"
+    },
+    {
+      "id": "06-account-settings-login-v2",
+      "title": "账号页面 · 我的 / 设置 / 登录 / 签到",
+      "desc": "我的、设置、官网网页登录、签到（修正版）",
+      "kind": "design"
+    },
+    {
+      "id": "07-player-mv-quality",
+      "title": "播放体验 · 唱片 / 歌词 / MV / 音质",
+      "desc": "唱片 / 歌词 / MV / 音质",
+      "kind": "design"
+    },
+    {
+      "id": "08-search-artist-daily",
+      "title": "发现音乐 · 搜索 / 歌手 / 每日推荐 / 风格筛选",
+      "desc": "搜索 / 歌手 / 每日推荐 / 风格筛选",
+      "kind": "design"
+    },
+    {
+      "id": "09-local-follows-messages",
+      "title": "资料与消息 · 本地音乐 / 关注 / 私信 / 聊天",
+      "desc": "本地音乐 / 关注 / 私信 / 聊天",
+      "kind": "design"
+    },
+    {
+      "id": "10-together-queue-states",
+      "title": "房间与浮层 · 一起听 / 房间 / 队列 / 状态反馈",
+      "desc": "一起听 / 房间 / 队列 / 状态反馈",
+      "kind": "design"
+    },
+    {
+      "id": "actual/home-light",
+      "title": "经典浅色",
+      "desc": "0.2.23 实机截图；字体来自手机系统",
+      "kind": "actual"
+    },
+    {
+      "id": "actual/home-dark",
+      "title": "经典深色",
+      "desc": "0.2.23 实机截图；字体来自手机系统",
+      "kind": "actual"
+    },
+    {
+      "id": "actual/home-netease",
+      "title": "网易红",
+      "desc": "0.2.23 实机截图；字体来自手机系统",
+      "kind": "actual"
+    },
+    {
+      "id": "actual/home-amoled",
+      "title": "AMOLED 纯黑",
+      "desc": "0.2.23 实机截图；字体来自手机系统",
+      "kind": "actual"
+    },
+    {
+      "id": "actual/home-dynamic",
+      "title": "跟随系统（当前壁纸）",
+      "desc": "0.2.23 实机截图；字体来自手机系统",
+      "kind": "actual"
+    },
+    {
+      "id": "actual/settings-light",
+      "title": "设置页面",
+      "desc": "0.2.23 实机截图；字体来自手机系统",
+      "kind": "actual"
+    },
+    {
+      "id": "actual/press-before",
+      "title": "按压前",
+      "desc": "0.2.23 实机截图；字体来自手机系统",
+      "kind": "actual"
+    },
+    {
+      "id": "actual/press-held",
+      "title": "按住导航时",
+      "desc": "0.2.23 实机截图；字体来自手机系统",
+      "kind": "actual"
+    }
+  ],
+  "groups": [
+    {
+      "id": "03-home-channels",
+      "title": "首页频道 · 心动 / 音乐 / 播客 / 听书",
+      "body": "Phone 1 心动频道: top five channels 心动/推荐/音乐/播客/听书, 心动 selected, search field, a large heart-throb illustrated hero named 此刻为你而动 with 播放心动歌单 button, 为你续播 songs list with covers and three-dot menus, mini music bar and bottom 首页 active. Phone 2 音乐频道: same channel bar with 音乐 selected, search, title 音乐 · 热门歌单, 排行榜 horizontally scrolling blue/teal/coral covers labelled 飙升榜/新歌榜/原创榜, then recommended playlist grid, bottom 首页 active. Phone 3 播客频道: 播客 selected, search, 播客 · 热门电台, section 热门播客 with 3 rounded photo/illustration station covers, 更多热门电台 list of 3 stations and short descriptive captions, mini player and 首页 dock. Phone 4 听书频道: 听书 selected, search, title 听书 · 热门有声书, prominent rounded card 听书 · 每日好故事 with coral play symbol and short descriptive line, 热门听书 cover row with atmospheric book art, 更多热门有声书 list, mini player and 首页 dock. The art is all generic and cohesive; there are no local/settings/favorite shortcuts here."
+    },
+    {
+      "id": "04-playlist-ranking",
+      "title": "歌单与榜单 · 浏览 / 排行 / 详情 / 红心",
+      "body": "Phone 1 歌单广场: heading 歌单, search pill, 精选歌单 and 换一批 on right, horizontal three covers, 排行榜 small cover row, 浏览全部 two-column playlist grid, bottom dock 歌单 active. Phone 2 排行榜: back arrow title 排行榜, vertical readable board list showing 飙升榜 / 新歌榜 / 热歌榜 / 原创榜 / 电音榜; each item has compact square chart cover, update description and top-three small numbered track rows, all discoverable, NOT just one board. Phone 3 歌单详情: back arrow title 午后听风, right overflow menu physically anchored at top-right if open (keep closed in this image), a large square cover plus metadata header, description, 100首, play-all action and heart bookmark, dense yet airy song list with art, title/artist, heart and overflow. Phone 4 喜欢的音乐: back/title 喜欢的音乐, short count 669首, play all, filter/search, visible populated red-heart song list, generic titles 远方的晚风 / 日落时分 / 轻声说晚安 / 云上的路; don't depict empty liked songs. Music choices are fixture data, not real synchronized account evidence."
+    },
+    {
+      "id": "05-notes-profile",
+      "title": "笔记与主页 · 推荐 / 关注 / 详情 / 个人主页",
+      "body": "Phone 1 笔记推荐: top tab row 推荐 / 关注 / 我的动态, 推荐 selected, two-column masonry feed white cards with illustrated media, avatar and generic author caption, hearts/comment counts/share action, bottom dock 笔记 active. Show mixed generic authors, don't claim server content evidence. Phone 2 笔记关注: 关注 selected, single-column feed of two larger white cards, author/avatar/time, short music story, one image and compact attached-song capsule, heart/comment/share row, bottom 笔记 active. Phone 3 笔记详情与评论: back arrow heading 笔记详情, one post with avatar, text “把今天的晚风收进歌里”, atmospheric image and linked song, divider 全部评论, 3 comment rows with neutral avatars, reply / like actions, bottom white input 写下你的评论 and red 发送, no dock. Phone 4 个人主页: back arrow, own-profile settings gear at upper right, large generic avatar and name 听风的人, short signature, four aligned stats 关注 / 粉丝 / 等级 / 听歌, tabs 主页 / 动态 / 歌单, bio card and public playlist covers. The settings gear belongs here, not on main 我的 shortcuts. Don't include VIP claims or private birthdays."
+    },
+    {
+      "id": "06-account-settings-login",
+      "title": "账号页面 · 我的 / 设置 / 登录 / 签到",
+      "body": "Phone 1 我的: generic avatar/name 听风的人 and small membership secondary text, 签到 button; four equal stat cards 关注 / 粉丝 / 等级 / 红心, mode tabs 音乐 / 播客 / 笔记, section tabs 近期 / 创建 / 收藏, EXACTLY three shortcuts 本地音乐 / 私信 / 一起听 in a single row. NO 喜欢的音乐 shortcut, NO 关注的人 shortcut, NO 设置 shortcut. Below 我的歌单 with a populated heart-cover favorite playlist and second created playlist. Mini player and bottom 我的 active. Phone 2 设置: back heading 设置, grouped rounded white cards 音质 with 默认音质 无损(FLAC) selector and 网络变差自动降音质 switch; 外观 with theme 经典浅色 dropdown and 播放页毛玻璃 / 锁定60Hz省电 switches; 本地音乐 最小时长过滤; 缓存 row and 清理; appropriate secondary text; no extra invented settings. Phone 3 登录: title 登录网易云音乐, only ONE top button 官方扫码. White official-website area with QR-placeholder geometry clearly marked “示意码” and small “使用网易云音乐扫码”; lower link 选择其他登录方式 leading to existing official phone/email/QQ/微信/微博 methods. These are website controls, NOT bespoke native-login buttons. Bottom 返回. Do NOT include top QQ登录 or 备用扫码 buttons and do NOT depict a real valid QR code. Phone 4 签到: title 签到, clean daily sign-in status card, two existing entry options for APP签到 and 网页签到, cloud-shell section 云贝任务（手动完成）, a short reward task list and accessible action buttons. Use generic task text; no fabricated promise of automated rewards."
+    },
+    {
+      "id": "07-player-mv-quality",
+      "title": "播放体验 · 唱片 / 歌词 / MV / 音质",
+      "body": "Phone 1 音乐播放页: immersive dark navy blurred generic album-art backdrop, top back arrow and generic song 夜色里的风 with artist 云端旅人, queue icon; large centered black vinyl disc with illustrated center art; row heart/download/comment icons; readable seek slider 01:24 / 03:42; repeat, previous, ONE central play button, next, queue controls; small current quality 无损. Phone 2 歌词播放页: same dark art backdrop and top track heading, airy vertically centered song lyric lines in Chinese, currently highlighted line 白色风吹过寂静的城市 with surrounding dim but readable lines, same seek and playback controls. Phone 3 MV播放: black full-height player with top back arrow and title MV, centered widescreen 16:9 music-video poster showing an illustrated dusk street, ONE visible play/pause control overlay ONLY, bottom timeline and 00:24 / 03:52, settings gear. Do not duplicate system and custom play buttons. Phone 4 音质选择: same vinyl player behind a clean opaque bottom sheet with handle, heading 音质选择, options 标准(128K), 较高(192K), 极高(320K), 无损(FLAC), subtitle per item; 无损(FLAC) selected with red check, footer 切换音质会重新解析播放地址，进度保持不变. This is static proposed layout, not playback evidence."
+    },
+    {
+      "id": "08-search-artist-daily",
+      "title": "发现音乐 · 搜索 / 歌手 / 每日推荐 / 风格筛选",
+      "body": "Phone 1 搜索: back arrow + search input 晚风 and clear button, horizontal category tabs 歌曲 / 歌手 / 专辑 / 歌单 / MV / 用户, 歌曲 selected; structured results list with illustrated covers, titles/artist subtext and overflow; optional capsule 热门搜索 below input, no invented speech AI. Phone 2 歌手详情: back and more, soft hero portrait illustration of fictional artist 云端旅人, name and follow button, tabs 热门歌曲 / 专辑 / MV / 简介, list of popular tracks with numbered positions and play-all, small mini player, no app dock. Phone 3 每日推荐: actual immersive blue/teal-to-black header, pill segmented 默认推荐 / 风格推荐 with 默认推荐 selected, date 02/10 in large type, short personalization caption, ONE history entry 历史日推 on header right, 播放全部 row, 30首, song list on dark surface. Do not duplicate history in overflow here. Phone 4 风格推荐: same immersive teal-dark daily header with 风格推荐 selected, date and caption, 播放全部 and30首; expanded opaque style-selection panel, tabs 曲风 / 情绪 / 场景 / 语种 / 主题, 曲风 active; 4-column pills 嘻哈/说唱, 电音, 民谣, 华语流行, 轻音乐, 国风, 欧美流行, R&B; selected pills have unmistakable coral or red tint; bottom 取消 and large red 确认. No technical JSON errors."
+    },
+    {
+      "id": "09-local-follows-messages",
+      "title": "资料与消息 · 本地音乐 / 关注 / 私信 / 聊天",
+      "body": "Phone 1 本地音乐: back arrow/title 本地音乐, tabs 单曲 / 文件夹 / 专辑 / 歌手, small 扫描 control; local song count 12首, populated list of music-note/art thumbnails with title/artist and overflow; one empty folder section not needed; no dock, optional compact music mini bar. Phone 2 关注与粉丝: back arrow/title 关注, tabs 关注 / 粉丝 with 关注 selected; list of generic round illustrated avatars, names 听风的人 / 云端旅人 / 午后电台, short signatures and pill 已关注 actions; normal readable white rows with thin separators; no private real people. Phone 3 私信列表: back/title 私信, 3-4 message rows with avatar, name, timestamp, short preview and one unread badge; short empty-state hint only if room below; no send action on list. Phone 4 私信会话: back with generic contact 云端旅人, alternating incoming white and outgoing rose opaque rounded bubbles with readable dark text, very short messages “这首歌很适合今晚”“一起听听吧”; one shared-song card with small cover and play icon, bottom input 发消息 and red 发送 button. No real conversations, no auto-send or suggested automation."
+    },
+    {
+      "id": "10-together-queue-states",
+      "title": "房间与浮层 · 一起听 / 房间 / 队列 / 状态反馈",
+      "body": "Phone 1 一起听连接: back/title 一起听, rounded white card 一起听房间 with status 未连接官方房间, a clear 打开官方网易云 button, short description, 连接已有房间, outlined 官方房间ID input and 检查并连接 button. Do NOT invent a native 创建房间 feature. Phone 2 一起听房间: back/title 一起听, status 已连接一起听, two generic member avatars, current-song capsule, readable official room ID shown only as example 000000, 邀请用户ID placeholder and 发送一起听邀请, 打开播放页面 and 退出房间 actions, footer 房间成员来自网易云 · 当前音乐由Lite播放. Phone 3 播放队列: immersive dark music-player background behind opaque light bottom sheet with handle and 播放队列 header + song count, current song red title and small equalizer icon, five concise queued tracks with thumbnails and remove X buttons, play-mode icon and bottom 清空; one central playback button in background hidden by sheet, no duplicates. Phone 4 加载与反馈: on a plausible light song-list page, a clearly visible compact high-contrast charcoal snackbar with white text 推荐已更新, positioned above mini player rather than covering dock, with short rounded edge and one dismiss mark; content shows a restrained error card 暂时无法加载 with 重试 button and nearby empty-state example 暂无内容 in a small separated card. Caption above this phone 状态反馈. This fourth screen is a STATE DESIGN EXAMPLE showing readable feedback, NOT a screenshot of simultaneous real errors."
+    }
+  ]
+}

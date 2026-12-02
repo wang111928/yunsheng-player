@@ -310,7 +310,7 @@ fun DailyScreen(
     Box(Modifier.fillMaxSize().background(if (artSkinDrawable(LocalNmlThemeKind.current) != null) Color.Transparent else DailyInk)) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = if (!styleMode && isVip && !vipRefreshUsed && showRefreshPrompt) 106.dp else 28.dp),
+            contentPadding = PaddingValues(start = com.litemusic.design.components.nmlSidePadding(), end = com.litemusic.design.components.nmlSidePadding(), bottom = if (!styleMode && isVip && !vipRefreshUsed && showRefreshPrompt) 106.dp else 28.dp),
         ) {
             item(key = "hero") {
                 Box(

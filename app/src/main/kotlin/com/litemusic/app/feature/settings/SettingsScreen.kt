@@ -48,6 +48,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.material3.Button
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -209,9 +211,9 @@ fun SettingsScreen(
                     SettingsCard {
                         MenuLine(
                             title = "默认音质",
-                            subtitle = "播放时优先使用此音质",
+                            subtitle = "播放时优先使用此音质，高阶档位需会员",
                             currentLabel = state.quality.label,
-                            items = listOf(Quality.STANDARD, Quality.HIGH, Quality.EXHIGH, Quality.LOSSLESS).map { it.label to it },
+                            items = Quality.entries.map { it.label to it },
                             current = state.quality,
                             onPick = viewModel::setQuality,
                         )
@@ -268,6 +270,57 @@ fun SettingsScreen(
                             GroupDivider()
                         }
                         ActionLine("清理内容缓存", "保留离线歌单目录和歌曲音频；音频不设上限且不会自动淘汰", "清理  ›", onClick = viewModel::clearCache)
+                    }
+                }
+
+                item { SectionLabel("免费听助手") }
+                item {
+                    SettingsCard {
+                        val context = androidx.compose.ui.platform.LocalContext.current
+                        var serviceEnabled by remember {
+                            mutableStateOf(
+                                isAdWatchServiceEnabled(context),
+                            )
+                        }
+                        Column(Modifier.fillMaxWidth().padding(vertical = 13.dp)) {
+                            Text("自动看广告领免费听", style = MaterialTheme.typography.bodyLarge)
+                            Text(
+                                if (serviceEnabled) "服务运行中：官方网易云出现「看广告领免费听」入口时自动观看并领取"
+                                else "开启无障碍服务后，自动在官方网易云音乐 App 里完成「看广告领免费听」。免费听时长由网易发放到账号，云声登录同一账号即可播放完整歌曲。",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(top = 4.dp),
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    if (serviceEnabled) "已开启" else "未开启",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = if (serviceEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                Button(
+                                    onClick = {
+                                        context.startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS).apply {
+                                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                        })
+                                    },
+                                ) { Text(if (serviceEnabled) "管理服务" else "去开启") }
+                            }
+                        }
+                        // 离开无障碍设置页返回时刷新开关状态。
+                        val lifecycleOwner = androidx.compose.ui.platform.LocalLifecycleOwner.current
+                        androidx.compose.runtime.DisposableEffect(lifecycleOwner) {
+                            val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+                                if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                                    serviceEnabled = isAdWatchServiceEnabled(context)
+                                }
+                            }
+                            lifecycleOwner.lifecycle.addObserver(observer)
+                            onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+                        }
                     }
                 }
 
@@ -471,4 +524,17 @@ private fun formatSize(bytes: Long): String = when {
     bytes >= 1024 * 1024 -> String.format("%.1f MB", bytes / 1024.0 / 1024.0)
     bytes >= 1024 -> (bytes / 1024).toString() + " KB"
     else -> "$bytes B"
+}
+
+/** 免费听助手无障碍服务是否已由系统启用。 */
+private fun isAdWatchServiceEnabled(context: android.content.Context): Boolean {
+    val expected = android.content.ComponentName(context, com.litemusic.app.assist.AdWatchAccessibilityService::class.java)
+    val enabled = android.provider.Settings.Secure.getString(
+        context.contentResolver,
+        android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
+    ) ?: return false
+    val flatten = expected.flattenToString()
+    // 部分机型返回 flattenToShortString（包名/类名）。
+    val short = expected.flattenToShortString()
+    return enabled.split(':').any { it == flatten || it == short }
 }

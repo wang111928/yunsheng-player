@@ -121,7 +121,7 @@ fun LibraryScreen(
     ) {
         LazyColumn(
             Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, top = 20.dp, end = 16.dp, bottom = 24.dp),
+            contentPadding = PaddingValues(start = 16.dp + com.litemusic.design.components.nmlSidePadding(), top = 20.dp, end = 16.dp + com.litemusic.design.components.nmlSidePadding(), bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
         item {

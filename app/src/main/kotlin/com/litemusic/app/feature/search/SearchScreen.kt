@@ -179,8 +179,11 @@ fun SearchScreen(
         val results = state.results
         when {
             state.keyword.isBlank() -> DiscoveryPanel(
-                hots = state.hots.map { it.first }.filter { it.isNotBlank() },
-                history = state.history,
+                // 热门词与历史词分开呈现：同一条只出现在一个区块，避免两块看起来一模一样。
+                hots = state.hots.map { it.first }.filter { it.isNotBlank() }
+                    .distinct()
+                    .filterNot { it in state.history },
+                history = state.history.distinct(),
                 onPick = { kw ->
                     viewModel.setKeyword(kw)
                     viewModel.commitKeyword()
@@ -289,20 +292,29 @@ private fun DiscoveryPanel(
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+        contentPadding = PaddingValues(start = 12.dp + com.litemusic.design.components.nmlSidePadding(), top = 8.dp, end = 12.dp + com.litemusic.design.components.nmlSidePadding(), bottom = 8.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         if (history.isNotEmpty()) {
             item(key = "history") {
                 NmlCard {
-                    SectionHeader(title = "搜索历史")
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        history.forEach { kw ->
-                            RemovablePill(text = kw, onClick = { onPick(kw) }, onRemove = { onRemoveHistory(kw) })
+                    // NmlCard 内容是 Box，不包 Column 时标题会被词条叠住。
+                    Column {
+                        SectionHeader(title = "搜索历史")
+                        Text(
+                            "最近搜索过的关键词，点按重新搜索，× 可删除",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                        )
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            history.forEach { kw ->
+                                RemovablePill(text = kw, onClick = { onPick(kw) }, onRemove = { onRemoveHistory(kw) })
+                            }
                         }
                     }
                 }
@@ -311,26 +323,34 @@ private fun DiscoveryPanel(
         if (hots.isNotEmpty()) {
             item(key = "hot") {
                 NmlCard {
-                    SectionHeader(title = "热门搜索")
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        hots.forEach { kw ->
-                            NmlTactileSurface(
-                                shape = RoundedCornerShape(18.dp),
-                                containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                                onClick = { onPick(kw) },
-                            ) {
-                                Text(
-                                    kw,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                                )
+                    Column {
+                        SectionHeader(title = "热门搜索")
+                        Text(
+                            "当前大家都在搜的内容",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                        )
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            hots.forEach { kw ->
+                                NmlTactileSurface(
+                                    shape = RoundedCornerShape(18.dp),
+                                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                                    onClick = { onPick(kw) },
+                                ) {
+                                    Text(
+                                        kw,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                                    )
+                                }
                             }
                         }
                     }
@@ -390,7 +410,7 @@ private fun ResultList(
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+        contentPadding = PaddingValues(start = 12.dp + com.litemusic.design.components.nmlSidePadding(), top = 8.dp, end = 12.dp + com.litemusic.design.components.nmlSidePadding(), bottom = 8.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         searchSectionOrder().forEach { section ->

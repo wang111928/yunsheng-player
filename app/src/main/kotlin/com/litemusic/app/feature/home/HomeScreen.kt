@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -187,7 +188,7 @@ fun HomeScreen(
                     ) {
                         LazyColumn(
                             state = recommendationListState,
-                            contentPadding = PaddingValues(top = 6.dp, bottom = 24.dp),
+                            contentPadding = PaddingValues(start = com.litemusic.design.components.nmlSidePadding(), top = 6.dp, end = com.litemusic.design.components.nmlSidePadding(), bottom = 24.dp),
                         ) {
                             item(key = "banner") {
                                 DailyBanner(
@@ -224,32 +225,44 @@ fun HomeScreen(
                                 }
                             }
                             if (playlists.isNotEmpty()) {
-                                item(key = "pl-h") { SectionHeader("推荐歌单") }
+                                item(key = "pl-h") {
+                                    SectionHeader(
+                                        title = "推荐歌单",
+                                        actionText = "全部歌单",
+                                        onAction = { navController.navigateToBottomTab(Routes.PLAYLISTS) },
+                                    )
+                                }
                                 item(key = "pl") {
-                                    LazyRow(
-                                        contentPadding = PaddingValues(horizontal = 16.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                    ) {
-                                        items(playlists, key = { it.id }) { pl ->
-                                            CoverCard(playlist = pl, onClick = {
-                                                navController.navigate(Routes.playlist(pl.id))
-                                            })
-                                        }
+                                    // 横向拖动的封面行；宽屏卡片自动放大铺满整行。
+                                    com.litemusic.design.components.AdaptiveLazyRow(
+                                        items = playlists,
+                                    ) { pl ->
+                                        CoverCard(
+                                            playlist = pl,
+                                            fillWidth = true,
+                                            onClick = { navController.navigate(Routes.playlist(pl.id)) },
+                                        )
                                     }
                                 }
                             }
                             if (toplists.isNotEmpty()) {
-                                item(key = "top-h") { SectionHeader("排行榜") }
+                                item(key = "top-h") {
+                                    SectionHeader(
+                                        title = "排行榜",
+                                        actionText = "更多榜单",
+                                        onAction = { navController.navigate(Routes.TOPLISTS) },
+                                    )
+                                }
                                 item(key = "top") {
-                                    LazyRow(
-                                        contentPadding = PaddingValues(horizontal = 16.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                    ) {
-                                        items(toplists, key = { it.id }) { tl ->
-                                            CoverCard(playlist = tl, showSubtitle = true, onClick = {
-                                                navController.navigate(Routes.playlist(tl.id))
-                                            })
-                                        }
+                                    com.litemusic.design.components.AdaptiveLazyRow(
+                                        items = toplists,
+                                    ) { tl ->
+                                        CoverCard(
+                                            playlist = tl,
+                                            showSubtitle = true,
+                                            fillWidth = true,
+                                            onClick = { navController.navigate(Routes.playlist(tl.id)) },
+                                        )
                                     }
                                 }
                             }
@@ -262,14 +275,12 @@ fun HomeScreen(
                                     )
                                 }
                                 item(key = "artists") {
-                                    LazyRow(
-                                        contentPadding = PaddingValues(horizontal = 16.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(14.dp),
-                                    ) {
-                                        items(artists, key = { it.id }) { artist ->
-                                            HomeArtistCard(artist) {
-                                                navController.navigate(Routes.artist(artist.id))
-                                            }
+                                    com.litemusic.design.components.AdaptiveLazyRow(
+                                        items = artists,
+                                        targetWidth = 104.dp,
+                                    ) { artist ->
+                                        HomeArtistCard(artist, fillWidth = true) {
+                                            navController.navigate(Routes.artist(artist.id))
                                         }
                                     }
                                 }
@@ -387,10 +398,11 @@ fun HomeScreen(
 }
 
 @Composable
-private fun HomeArtistCard(artist: Artist, onClick: () -> Unit) {
+private fun HomeArtistCard(artist: Artist, fillWidth: Boolean = false, onClick: () -> Unit) {
+    val widthModifier = if (fillWidth) Modifier.fillMaxWidth() else Modifier.width(104.dp)
     Column(
         modifier = Modifier
-            .width(104.dp)
+            .then(widthModifier)
             .clip(RoundedCornerShape(18.dp))
             .nmlPressable(onClick = onClick)
             .padding(vertical = 4.dp),
@@ -401,7 +413,8 @@ private fun HomeArtistCard(artist: Artist, onClick: () -> Unit) {
             contentDescription = artist.name,
             contentScale = ContentScale.Crop,
             modifier = Modifier
-                .size(84.dp)
+                .fillMaxWidth(0.86f)
+                .aspectRatio(1f)
                 .clip(CircleShape)
                 .background(MaterialTheme.colorScheme.surfaceVariant),
         )
